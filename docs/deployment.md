@@ -37,7 +37,7 @@ This app runs cleanly on free-tier cloud services by splitting each layer:
    - **Root Directory:** `backend`
    - **Runtime:** Python 3 (`3.11.9`)
    - **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
-   - **Start Command:** `alembic upgrade head && python scripts/seed_data.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Start Command:** `alembic upgrade head && python scripts/seed_data.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1`
    - **Health Check Path:** `/api/v1/health/live`
 4. Set environment variables:
    - `APP_ENV=production`
@@ -47,12 +47,50 @@ This app runs cleanly on free-tier cloud services by splitting each layer:
    - `REDIS_ENABLED=true`
    - `SECRET_KEY=<long random string>`
    - `ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app,http://localhost:3000`
-   - `EMBEDDING_DOWNLOAD_ENABLED=false` (recommended on Render's 512MB free tier; uses the deterministic 384-d fallback vectorizer)
-   - `EMBEDDING_ALLOW_FALLBACK=true`
+   - `EMBEDDING_INFERENCE_ENABLED=false` (recommended on Render Free 512 MB RAM — never imports PyTorch or Sentence Transformers)
+   - `EMBEDDING_DOWNLOAD_ENABLED=false`
+   - `EMBEDDING_ALLOW_FALLBACK=false` (`precomputed_only` mode: uses stored Supabase `pgvector` embeddings for similarity/hybrid recommendations and falls back to keyword search)
+   - `SEED_SKIP_EMBEDDINGS=true` (keeps boot fast and prevents overwriting uploaded pretrained vectors)
+   - `DB_POOL_SIZE=5`, `DB_MAX_OVERFLOW=5`, `MALLOC_ARENA_MAX=2`
    - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_DEMO_USER_EMAIL`, `SEED_DEMO_USER_PASSWORD`
-5. Deploy and verify `https://<your-render-url>.onrender.com/api/v1/health`.
+5. Deploy and verify `https://<your-render-url>.onrender.com/api/v1/health/live` and `/api/v1/health`.
 
-> To run real `sentence-transformers/all-MiniLM-L6-v2` weights on Render, upgrade to an instance with >= 2GB RAM, add `pip install -r requirements-ml.txt` to the build command, and set `EMBEDDING_DOWNLOAD_ENABLED=true`.
+## Generating Embeddings Locally & Uploading to Supabase
+
+Render Free (512 MB RAM) should not install or run PyTorch / `sentence-transformers`. Generate real CPU-only `sentence-transformers/all-MiniLM-L6-v2` (384-d) embeddings locally and upload them to Supabase PostgreSQL (`product_embeddings`):
+
+```bash
+cd backend
+pip install -r requirements.txt -r requirements-ml.txt
+
+# Option A: generate locally and upsert directly into Supabase
+$env:DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+$env:EMBEDDING_INFERENCE_ENABLED="true"
+$env:EMBEDDING_DOWNLOAD_ENABLED="true"
+python scripts/upload_embeddings.py
+
+# Option B: two-step export -> validate -> upload (saves a JSONL backup)
+$env:EMBEDDING_INFERENCE_ENABLED="true"
+$env:EMBEDDING_DOWNLOAD_ENABLED="true"
+python scripts/upload_embeddings.py --export ../data/processed/embeddings.jsonl
+python scripts/upload_embeddings.py --upload-file ../data/processed/embeddings.jsonl --dry-run
+python scripts/upload_embeddings.py --upload-file ../data/processed/embeddings.jsonl
+```
+
+On Render Free after upload:
+- Product-to-product similarity (`GET /api/v1/recommendations/products/{id}/similar`) and hybrid user-profile recommendations use **native `pgvector` cosine distance** directly in Supabase PostgreSQL with zero PyTorch RAM overhead.
+- Search cleanly falls back to keyword search instead of loading a model or mixing mismatched vector spaces.
+- To enable live semantic query inference on Render, upgrade to >= 2 GB RAM, rebuild with `INSTALL_ML_DEPS=true` (or `pip install -r requirements-ml.txt`), and set `EMBEDDING_INFERENCE_ENABLED=true` and `EMBEDDING_DOWNLOAD_ENABLED=true`.
+
+## Docker Build Variants
+
+```bash
+# Default slim image (Render Free / precomputed embeddings, NO PyTorch)
+docker build -t ecom-reco-sys-api:slim ./backend
+
+# Optional full CPU ML image (>= 2 GB RAM hosts)
+docker build --build-arg INSTALL_ML_DEPS=true -t ecom-reco-sys-api:ml ./backend
+```
 
 ## 4. Vercel (Next.js Frontend)
 

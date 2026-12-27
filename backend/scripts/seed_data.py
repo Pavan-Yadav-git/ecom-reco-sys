@@ -536,20 +536,32 @@ def _seed_interactions_and_orders(
     db.commit()
 
 
-def run_seed() -> None:
+def run_seed(skip_embeddings: bool | None = None) -> None:
     Base.metadata.create_all(bind=engine)
     rng = random.Random(RNG_SEED)
+    should_skip = (
+        skip_embeddings
+        if skip_embeddings is not None
+        else os.getenv("SEED_SKIP_EMBEDDINGS", "false").lower() in ("1", "true", "yes")
+    )
     db = SessionLocal()
     try:
         get_or_create_reco_config(db)
         _admin, customers = _seed_roles_and_users(db)
         products_by_title, products_by_cat = _seed_catalog(db, rng)
         _seed_interactions_and_orders(db, customers, products_by_title, products_by_cat, rng)
+        if should_skip:
+            print(
+                f"Seed complete: {len(products_by_title)} products, "
+                f"{len(customers)} customers (embeddings skipped via SEED_SKIP_EMBEDDINGS)"
+            )
+            return
         embed_res = embedding_service.generate_for_products(db)
         print(
             f"Seed complete: {len(products_by_title)} products, "
             f"{len(customers)} customers, embeddings generated={embed_res['generated']}, "
-            f"skipped={embed_res['skipped']}, active_model={embed_res['model_info']['active_model']} "
+            f"skipped={embed_res['skipped']}, status={embed_res.get('status')}, "
+            f"active_model={embed_res['model_info']['active_model']} "
             f"(is_fallback={embed_res['model_info']['is_fallback']})"
         )
     finally:
@@ -557,4 +569,4 @@ def run_seed() -> None:
 
 
 if __name__ == "__main__":
-    run_seed()
+    run_seed(skip_embeddings="--skip-embeddings" in sys.argv)

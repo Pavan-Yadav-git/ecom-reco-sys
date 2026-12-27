@@ -1,4 +1,7 @@
-# Pretrained embedding model dependencies (CPU-compatible, NO LLM, NO fine-tuning)
+# Optional CPU-only ML dependencies for local embedding generation or >= 2 GB RAM hosts.
+# Not installed by default in Render Free or the default Docker image.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.5.1+cpu
 sentence-transformers==3.3.1
+pandas==2.2.3
+scikit-learn==1.5.2

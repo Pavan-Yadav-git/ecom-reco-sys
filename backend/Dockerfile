@@ -1,9 +1,16 @@
 FROM python:3.11-slim
 
+# Set INSTALL_ML_DEPS=true only on hosts with >= 2 GB RAM that need live MiniLM inference.
+ARG INSTALL_ML_DEPS=false
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    EMBEDDING_CACHE_DIR=/app/model_cache
+    PORT=8000 \
+    EMBEDDING_INFERENCE_ENABLED=false \
+    EMBEDDING_DOWNLOAD_ENABLED=false \
+    EMBEDDING_CACHE_DIR=/app/model_cache \
+    MALLOC_ARENA_MAX=2
 
 WORKDIR /app
 
@@ -15,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt requirements-ml.txt ./
 RUN pip install --upgrade pip && \
     pip install -r requirements.txt && \
-    pip install -r requirements-ml.txt
+    if [ "$INSTALL_ML_DEPS" = "true" ]; then pip install -r requirements-ml.txt; fi
 
 COPY . .
 
@@ -28,6 +35,6 @@ USER appuser
 EXPOSE 8000
 
 HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=3 \
-    CMD curl -f http://localhost:8000/api/v1/health/live || exit 1
+    CMD curl -f "http://localhost:${PORT:-8000}/api/v1/health/live" || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

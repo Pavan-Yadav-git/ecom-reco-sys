@@ -106,14 +106,22 @@ def search_products(
 
     semantic_scores: Dict[int, float] = {}
     emb_is_fallback = embedding_service.info["is_fallback"]
+    fallback_reason: Optional[str] = None
     if q_clean and mode_norm in ("semantic", "hybrid"):
-        q_vec = embedding_service.encode_query(q_clean)
+        compatible, reason = embedding_service.is_query_compatible_with_stored(db)
         emb_is_fallback = embedding_service.info["is_fallback"]
-        if q_vec is not None:
-            semantic_scores = cosine_similarities_to_vector(db, q_vec, threshold=0.01)
-        elif mode_norm == "semantic":
-            # Graceful downgrade to keyword when embedding model is unreachable
-            mode_norm = "keyword"
+        if compatible:
+            q_vec = embedding_service.encode_query(q_clean)
+            if q_vec is not None:
+                semantic_scores = cosine_similarities_to_vector(db, q_vec, threshold=0.01)
+            else:
+                fallback_reason = "query_encoding_unavailable"
+                if mode_norm == "semantic":
+                    mode_norm = "keyword"
+        else:
+            fallback_reason = reason
+            if mode_norm == "semantic":
+                mode_norm = "keyword"
 
     w_kw = cfg.keyword_search_weight if mode_norm != "semantic" else 0.0
     w_sem = cfg.semantic_search_weight if mode_norm != "keyword" and semantic_scores else 0.0
@@ -217,6 +225,7 @@ def search_products(
         "total_pages": total_pages,
         "latency_ms": latency_ms,
         "embedding_is_fallback": emb_is_fallback,
+        "fallback_reason": fallback_reason,
         "items": [
             {
                 "product": serialize_product_summary(prod),

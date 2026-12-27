@@ -7,6 +7,7 @@ from pathlib import Path
 os.environ["APP_ENV"] = "test"
 os.environ["DATABASE_URL"] = "sqlite:///./test_ecom_reco_sys.db"
 os.environ["REDIS_ENABLED"] = "false"
+os.environ["EMBEDDING_INFERENCE_ENABLED"] = "false"
 os.environ["EMBEDDING_DOWNLOAD_ENABLED"] = "false"
 os.environ["EMBEDDING_ALLOW_FALLBACK"] = "true"
 os.environ["AUTO_CREATE_TABLES"] = "true"

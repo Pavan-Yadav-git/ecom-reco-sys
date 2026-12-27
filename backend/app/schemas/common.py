@@ -313,6 +313,7 @@ class SearchResponseOut(BaseModel):
     total_pages: int
     latency_ms: float
     embedding_is_fallback: bool
+    fallback_reason: Optional[str] = None
     items: List[SearchResultItemOut]
     suggestions: List[str] = Field(default_factory=list)
 

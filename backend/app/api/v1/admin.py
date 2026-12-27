@@ -40,6 +40,9 @@ def _bg_embed_product(product_id: int) -> None:
     db = SessionLocal()
     try:
         embedding_service.generate_for_products(db, product_ids=[product_id])
+    except Exception:
+        # Leave product active without failing request when inference is unavailable.
+        pass
     finally:
         db.close()
 

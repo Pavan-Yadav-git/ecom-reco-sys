@@ -47,8 +47,10 @@ class Settings(BaseSettings):
     embedding_batch_size: int = 32
     embedding_cache_dir: str = "./model_cache"
     embedding_lazy_load: bool = True
+    embedding_inference_enabled: bool = False
     embedding_allow_fallback: bool = True
     embedding_download_enabled: bool = False
+    seed_skip_embeddings: bool = False
 
     # Recommendation defaults
     reco_content_weight: float = Field(default=0.35, ge=0.0, le=1.0)
