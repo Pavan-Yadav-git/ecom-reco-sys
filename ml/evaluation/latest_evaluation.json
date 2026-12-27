@@ -1,0 +1,39 @@
+{
+  "k": 10,
+  "status": "completed",
+  "split_ratio": 0.75,
+  "evaluated_at": "2026-12-27T16:48:14.441631+00:00",
+  "evaluated_users": 17,
+  "train_events": 486,
+  "test_events": 162,
+  "catalog_size": 120,
+  "strategies": {
+    "popularity": {
+      "precision@10": 0.0412,
+      "recall@10": 0.0703,
+      "ndcg@10": 0.0449,
+      "map@10": 0.0192,
+      "catalog_coverage": 0.1667,
+      "category_diversity": 0.4706,
+      "novelty": 5.2855
+    },
+    "content_based": {
+      "precision@10": 0.0235,
+      "recall@10": 0.031,
+      "ndcg@10": 0.0259,
+      "map@10": 0.0084,
+      "catalog_coverage": 0.6083,
+      "category_diversity": 0.3824,
+      "novelty": 7.8712
+    },
+    "hybrid": {
+      "precision@10": 0.0353,
+      "recall@10": 0.0588,
+      "ndcg@10": 0.0422,
+      "map@10": 0.0177,
+      "catalog_coverage": 0.1667,
+      "category_diversity": 0.4588,
+      "novelty": 5.307
+    }
+  }
+}

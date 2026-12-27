@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: ecom-reco-sys-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: alembic upgrade head && python scripts/seed_data.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: APP_ENV
+        value: production
+      - key: AUTO_CREATE_TABLES
+        value: "false"
+      - key: REDIS_ENABLED
+        value: "true"
+      - key: EMBEDDING_DOWNLOAD_ENABLED
+        value: "false"
+      - key: EMBEDDING_ALLOW_FALLBACK
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        value: admin@ecomrecosys.com
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO_USER_EMAIL
+        value: demo@ecomrecosys.com
+      - key: SEED_DEMO_USER_PASSWORD
+        sync: false
