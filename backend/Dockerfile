@@ -9,6 +9,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000 \
     EMBEDDING_INFERENCE_ENABLED=false \
     EMBEDDING_DOWNLOAD_ENABLED=false \
+    SEED_SKIP_EMBEDDINGS=true \
+    AUTO_SEED=true \
     EMBEDDING_CACHE_DIR=/app/model_cache \
     MALLOC_ARENA_MAX=2
 
@@ -26,7 +28,9 @@ RUN pip install --upgrade pip && \
 
 COPY . .
 
-RUN useradd -m -u 1000 appuser && \
+RUN sed -i 's/\r$//' /app/start.sh && \
+    chmod +x /app/start.sh && \
+    useradd -m -u 1000 appuser && \
     mkdir -p /app/model_cache && \
     chown -R appuser:appuser /app
 
@@ -37,4 +41,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -f "http://localhost:${PORT:-8000}/api/v1/health/live" || exit 1
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+CMD ["/app/start.sh"]
