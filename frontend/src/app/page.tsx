@@ -8,7 +8,6 @@ import { api } from "@/services/api";
 import { useAuth } from "@/components/providers";
 import { ProductCard } from "@/components/product-card";
 import { RecommendationRow } from "@/components/recommendation-row";
-import { Badge } from "@/components/ui/primitives";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -22,8 +21,7 @@ export default function HomePage() {
       {/* Hero Banner */}
       <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-12">
         <div className="max-w-2xl">
-          <Badge variant="indigo">No-LLM Hybrid Recommendation Engine</Badge>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Curated shopping powered by real interaction &amp; similarity signals.
           </h1>
           <p className="mt-3 text-base text-slate-600">
